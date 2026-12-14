@@ -1,5 +1,11 @@
 const games = [
-  ["03", "再来一次就好", "#c1e8cd", risk, "别人赚得更多，你还会按计划收手吗？"],
+  [
+    "03",
+    "再来一次就好",
+    "#c1e8cd",
+    risk,
+    "模拟炒股 8 个月，赚到多少你会收手？",
+  ],
   [
     "09",
     "谁最有钱？",
@@ -88,47 +94,6 @@ function finish(title, report, lesson, extra = "") {
   );
 }
 const meter = (p) => `<div class="meter"><i style="width:${p}%"></i></div>`;
-function risk() {
-  page(
-    "<h1>攒到多少就收工？</h1>你有 40 万元，每完成一个订单就能净赚 20 万。选一个最想实现的目标。",
-  );
-  const goals = [60, 80, 100];
-  choose(
-    ["休息一年 · 60 万", "去外地进修 · 80 万", "新家首付 · 100 万"],
-    (j) => {
-      const goal = goals[j];
-      let cash = 40,
-        round = 0,
-        history = [cash];
-      function settle() {
-        finish(
-          cash >= goal ? "目标保住了" : "目标还差 " + (goal - cash) + " 万",
-          `你攒够了 ${goal} 万，之后又接了 ${round} 单。最终留下 ${cash} 万。`,
-          "如果不知道同行赚了多少，你会在哪一单收手？先划出不能动用的钱，再考虑下一次机会。",
-          "<small>资金变化（万元）</small><p>" + history.join(" → ") + "</p>",
-        );
-      }
-      function step() {
-        if (round === 5 || cash === 0) return settle();
-        const hit = cash >= goal || round > 0;
-        const pct = 15 + round * 10;
-        page(
-          `<h1>${cash} 万 / 目标 ${goal} 万</h1>${meter(Math.min(100, (cash / goal) * 100))}${hit ? `<div class="note">同行刚晒出 ${goal + 80} 万存款。你已达到过原定目标，手上还有 ${5 - round} 个高风险订单。</div>下一单有 ${pct}% 的概率损失一半资金，否则赚 40 万。` : "熟客的订单已经预付，交货就赚 20 万。"}`,
-        );
-        choose(hit ? ["就此收工", "再接一单"] : ["完成订单　+20 万"], (k) => {
-          if (hit && !k) return settle();
-          if (hit) {
-            cash = Math.random() * 100 < pct ? cash / 2 : cash + 40;
-            round++;
-          } else cash += 20;
-          history.push(cash);
-          step();
-        });
-      }
-      step();
-    },
-  );
-}
 function guess() {
   const people = [
     "阿青 · 开跑车，住市中心",
@@ -330,4 +295,5 @@ function week() {
     },
   );
 }
-home();
+if (location.hash === "#ch03") play(0);
+else home();

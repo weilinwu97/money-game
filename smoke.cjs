@@ -23,10 +23,18 @@ const assert = require("node:assert/strict");
       }
       const choose = () => click(".choice");
       const next = () => click(".primary");
-      await next();
+      async function reach() {
+        await next();
+        await next();
+        await click("#buy");
+        await click("#confirm");
+        for (let i = 0; i < 4; i++) await click("#hold");
+        await choose();
+        assert.match(await p.locator(".quote").innerText(), /100 位模拟投资者/);
+      }
+      await reach();
       await choose();
-      await choose();
-      await choose();
+      assert.match(await p.locator(".quote").first().innerText(), /12,000/);
       await next();
       for (let i = 0; i < 3; i++) {
         await choose();
@@ -49,23 +57,37 @@ const assert = require("node:assert/strict");
       assert.equal(await p.locator("#notes .note").count(), 5);
       await p.reload();
       assert.equal(await p.locator("#journal b").innerText(), "5");
-      for (const [random, expected] of [
-        [0, "1.875"],
-        [0.99, "260"],
-      ]) {
-        await p.evaluate((r) => (Math.random = () => r), random);
-        await next();
-        await choose();
-        await choose();
-        for (let n = 0; n < 5; n++) await click(".choice:nth-child(2)");
-        assert.ok(
-          (await p.locator("article p").first().innerText()).includes(
-            "最终留下 " + expected + " 万",
-          ),
-        );
-        await click("#logo");
-        assert.equal(await p.locator("#journal b").innerText(), "5");
-      }
+      await p.evaluate(() => (Math.random = () => 0));
+      await reach();
+      await click(".stack button:nth-child(2)");
+      await click("#keep");
+      for (let i = 0; i < 3; i++) await click("#hold");
+      assert.match(await p.locator("article").innerText(), /15,250/);
+      await click("#rewind");
+      await choose();
+      assert.match(await p.locator("article").innerText(), /上次结算 .*15,250/);
+      assert.doesNotMatch(
+        await p.evaluate(() => localStorage.getItem("money-v1")),
+        /15,250|12,000/,
+      );
+      await click("#logo");
+      await next();
+      await p.fill("#target", "9000");
+      await next();
+      assert.ok(await p.locator("#target:invalid").count());
+      await p.fill("#target", "11000");
+      await next();
+      await click("#buy");
+      await p.locator("#allocation").press("End");
+      await click("#confirm");
+      await choose();
+      await click(".stack button:nth-child(2)");
+      await p.fill("#higher", "11500");
+      await click("#raise .primary");
+      await click("#hold");
+      await click(".stack button:nth-child(3)");
+      for (let i = 0; i < 5; i++) await click("#hold");
+      assert.match(await p.locator("article").innerText(), /锁定资金 .*11,000/);
       assert.deepEqual(errors, []);
       console.log(width, "passed");
       await p.close();
