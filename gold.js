@@ -210,7 +210,7 @@ function backpack() {
  <div class="scene">${valley()}<span id="pop"></span></div>
  <article>
  <div id="playfield">
- <div class="stats">背包重量<strong id="load">0 kg</strong></div>
+ <div class="stats">背包重量<strong id="load">0 kg</strong><button id="fast" hidden>快进 ×3</button></div>
  <p id="hint" aria-live="polite">越重越慢。天黑没到家，黄金全丢！</p>
  <div class="row buttons"><button id="dig">挖黄金</button><button class="primary" id="leave" disabled>回家 →</button></div>
  <small id="tip">挖下第一铲，太阳开始西沉</small>
@@ -222,6 +222,7 @@ function backpack() {
   const distance = trail.getTotalLength();
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let phase = "ready",
+    rate = 1,
     time = 0,
     progress = 0,
     weight = 0,
@@ -247,7 +248,21 @@ function backpack() {
   };
 
   const attr = (id, key, v) => el(id).setAttribute(key, v);
+  const fast = el("fast");
+  fast.onclick = () => {
+    tick(); // Account for all elapsed time at the previous rate.
+    if (paused || (phase !== "walk" && phase !== "return")) return;
+    rate = rate === 1 ? 3 : 1;
+    fast.textContent = rate === 3 ? "恢复 ×1" : "快进 ×3";
+    fast.classList.toggle("active", rate === 3);
+  };
   function travel(direction) {
+    fast.hidden = direction === "mine";
+    if (fast.hidden) {
+      rate = 1;
+      fast.textContent = "快进 ×3";
+      fast.classList.remove("active");
+    }
     phase = direction;
     el("leave").textContent = direction === "walk" ? "返回金矿" : "回家";
     el("tip").textContent =
@@ -310,10 +325,12 @@ function backpack() {
         ? "丢下 " + Math.min(weight, 5) + " kg"
         : "背包已空";
     el("dig").disabled = paused || (walking ? !weight : time - lastDig < 0.7);
+    fast.disabled = paused;
     el("leave").disabled = paused || phase === "ready";
   }
   function escapeAtNight() {
     phase = "escape";
+    fast.hidden = true;
     el("pop").hidden = true;
     el("arm").innerHTML =
       path("M0 -39L-22 -32L-27 -41L-6 -53", "#ff9c54") +
@@ -423,7 +440,16 @@ function backpack() {
     if (phase === "escape" || phase === "done" || paused || !board.isConnected)
       return;
     const now = performance.now();
-    const dt = Math.min(day - time, Math.max(0, (now - last) / 1000));
+    const elapsed = Math.max(0, (now - last) / 1000);
+    // Only accelerate the portion of a frame spent on the trail.
+    const onTrail =
+      phase === "return"
+        ? progress * travelTime()
+        : phase === "walk"
+          ? eta()
+          : 0;
+    const accelerated = Math.min(elapsed, onTrail / rate);
+    const dt = Math.min(day - time, elapsed + accelerated * (rate - 1));
     last = now;
     const arrived = phase === "walk" && dt >= eta() - 1e-8;
     if (phase === "walk") progress = arrived ? 1 : progress + dt / travelTime();

@@ -437,3 +437,17 @@ input {
   margin: 0;
   line-height: 1.75;
 }
+#fast {
+  border: 2px solid var(--ink);
+  border-radius: 22px;
+  padding: 8px 14px;
+  background: var(--sun);
+  min-height: 44px;
+}
+#fast.active {
+  background: var(--ink);
+  color: white;
+}
+.mine .stats {
+  min-height: 44px;
+}
