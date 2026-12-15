@@ -32,11 +32,16 @@ function miningSound(kg) {
   }
 
   // A short stone crack and a metallic pick strike, then the gold lands.
-  const crack = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.08), ctx.sampleRate);
+  const crack = ctx.createBuffer(
+    1,
+    Math.floor(ctx.sampleRate * 0.08),
+    ctx.sampleRate,
+  );
   const samples = crack.getChannelData(0);
   const bytes = crypto.getRandomValues(new Uint8Array(samples.length));
   for (let i = 0; i < samples.length; i++)
-    samples[i] = (bytes[i] / 128 - 1) * 0.14 * Math.exp(-7 * i / samples.length);
+    samples[i] =
+      (bytes[i] / 128 - 1) * 0.14 * Math.exp((-7 * i) / samples.length);
   const source = ctx.createBufferSource();
   source.buffer = crack;
   source.connect(bus);
@@ -243,14 +248,23 @@ function backpack() {
   };
 
   const attr = (id, key, v) => el(id).setAttribute(key, v);
+  function travel(direction) {
+    phase = direction;
+    el("leave").textContent = direction === "walk" ? "返回金矿" : "回家";
+    el("tip").textContent =
+      direction === "mine"
+        ? "点一下挖一铲 · 回程可丢金减重"
+        : "自动赶路 · 每次最多丢 5 kg";
+    if (direction === "mine") el("dig").textContent = "挖黄金";
+  }
   function draw() {
     const ratio = time / day,
-      walking = phase === "walk";
+      walking = phase === "walk" || phase === "return";
     const pos = trail.getPointAtLength((1 - progress) * distance);
     const stride = walking && !reduced ? Math.sin(progress * 95) : 0;
     miner.setAttribute(
       "transform",
-      `translate(${pos.x} ${pos.y}) scale(${walking ? 1 : -1} 1)`,
+      `translate(${pos.x} ${pos.y}) scale(${phase === "walk" ? 1 : -1} 1)`,
     );
     attr("legs", "transform", `skewX(${stride * 23})`);
     attr(
@@ -283,9 +297,11 @@ function backpack() {
       ? "已暂停"
       : phase === "ready"
         ? "越重越慢。天黑没到家，黄金全丢！"
-        : walking
-          ? "正在回家，丢掉黄金能走得更快。"
-          : "再挖一铲，还是现在回家？";
+        : phase === "return"
+          ? "正在返回金矿，到达后可继续挖。"
+          : walking
+            ? "正在回家，要不要回去再挖一铲？"
+            : "再挖一铲，还是现在回家？";
     if (hint !== latestHint) {
       el("hint").textContent = hint;
       latestHint = hint;
@@ -295,7 +311,7 @@ function backpack() {
         ? "丢下 " + Math.min(weight, 5) + " kg"
         : "背包已空";
     el("dig").disabled = paused || (walking ? !weight : time - lastDig < 0.7);
-    el("leave").disabled = paused || !weight || walking;
+    el("leave").disabled = paused || phase === "ready";
   }
   function escapeAtNight() {
     phase = "escape";
@@ -413,6 +429,13 @@ function backpack() {
     last = now;
     const arrived = phase === "walk" && dt >= eta() - 1e-8;
     if (phase === "walk") progress = arrived ? 1 : progress + dt / travelTime();
+    if (phase === "return") {
+      progress = Math.max(0, progress - dt / travelTime());
+      if (progress < 1e-9) {
+        progress = 0;
+        travel("mine");
+      }
+    }
     time += dt;
     draw();
     if (arrived) finishRun(true);
@@ -438,7 +461,7 @@ function backpack() {
       board.isConnected &&
       document.hidden &&
       !paused &&
-      (phase === "mine" || phase === "walk")
+      (phase === "mine" || phase === "walk" || phase === "return")
     )
       togglePause();
   };
@@ -446,14 +469,14 @@ function backpack() {
   el("dig").onclick = () => {
     if (phase === "ready") {
       enableForest();
-      phase = "mine";
+      travel("mine");
       last = performance.now();
       el("pause").disabled = false;
-      el("tip").textContent = "点一下挖一铲 · 回程可丢金减重";
       frame = requestAnimationFrame(loop);
     }
+    const actionPhase = phase;
     tick();
-    if (phase === "escape" || phase === "done" || paused) return;
+    if (phase !== actionPhase || paused) return;
     const digging = phase === "mine";
     if (digging && time - lastDig < 0.7) return;
     const change = digging
@@ -482,11 +505,8 @@ function backpack() {
   };
   el("leave").onclick = () => {
     tick();
-    if (phase !== "mine" || paused) return;
-    phase = "walk";
-
-    el("leave").textContent = "赶路中…";
-    el("tip").textContent = "自动走回家 · 每次最多丢 5 kg";
+    if (paused || !["mine", "walk", "return"].includes(phase)) return;
+    travel(phase === "walk" ? "return" : "walk");
     draw();
   };
   draw();

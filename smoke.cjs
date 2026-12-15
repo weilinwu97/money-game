@@ -84,6 +84,35 @@ const assert = require("node:assert/strict");
       assert.match(await p.locator("#result").innerText(), /带回 5 kg/);
       await retry(7 / 12);
       await click("#dig");
+      await click("#leave");
+      await skip(1500);
+      const turnAt = await p.locator("#miner").getAttribute("transform");
+      assert.equal(await p.locator("#leave").innerText(), "返回金矿");
+      await click("#leave");
+      await skip(750);
+      assert.notEqual(
+        await p.locator("#miner").getAttribute("transform"),
+        turnAt,
+      );
+      assert.match(await p.locator("#hint").innerText(), /返回金矿/);
+      await skip(750);
+      assert.equal(await p.locator("#dig").innerText(), "挖黄金");
+      assert.equal(await p.locator("#load").innerText(), "5 kg");
+      await click("#dig");
+      await click("#leave");
+      await skip(8300);
+      assert.match(await p.locator("#result").innerText(), /带回 10 kg/);
+      await retry(7 / 12);
+      await click("#dig");
+      await skip(26000);
+      await click("#leave");
+      await skip(3000);
+      await click("#leave");
+      await skip(1000);
+      await skip(3500);
+      assert.match(await p.locator("#result").innerText(), /带回 0 kg/);
+      await retry(7 / 12);
+      await click("#dig");
       await skip(23900);
       await click("#leave");
       await skip(6200);
