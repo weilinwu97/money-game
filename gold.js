@@ -69,13 +69,12 @@ function backpack() {
   show(`<section class="panel mine">
  <div class="row toolbar"><button onclick="home()">← 首页</button><small>CH. 03　/　黄金背包</small><button id="pause" disabled>暂停</button></div>
  <div class="scene">${valley()}<span id="pop"></span></div>
- <div class="sunset"><i id="daylight"></i></div>
  <article>
  <div id="playfield">
- <div class="row stats"><div>天黑倒计时<strong id="timer">30 秒</strong></div><div>背包<strong id="load">0 kg</strong></div><div>回家还要<strong id="eta">4 秒</strong></div></div>
+ <div class="stats">背包重量<strong id="load">0 kg</strong></div>
  <p id="hint" aria-live="polite">越重越慢。天黑没到家，黄金全丢！</p>
  <div class="row buttons"><button id="dig">挖黄金</button><button class="primary" id="leave" disabled>回家 →</button></div>
- <small id="tip">第一铲开始计时</small>
+ <small id="tip">挖下第一铲，太阳开始西沉</small>
  </div><div id="result" hidden aria-live="polite"></div>
  </article></section>`);
   const board = el("valley"),
@@ -95,11 +94,9 @@ function backpack() {
     frame,
     latestHint = "";
   const eta = () => (1 - progress) * (4 + weight * 0.42);
-  const seconds = (n) => Math.ceil(n * 10) / 10 + " 秒";
   const attr = (id, key, v) => el(id).setAttribute(key, v);
   function draw() {
-    const remaining = day - time,
-      ratio = time / day,
+    const ratio = time / day,
       walking = phase === "walk";
     const pos = trail.getPointAtLength((1 - progress) * distance);
     const stride = walking && !reduced ? Math.sin(progress * 95) : 0;
@@ -130,28 +127,14 @@ function backpack() {
     );
     attr("dusk", "opacity", Math.min(1, ratio ** 2));
     attr("night", "opacity", 0.76 * ratio ** 5);
-    el("daylight").style.width = (remaining / day) * 100 + "%";
-    el("timer").textContent = seconds(remaining);
     el("load").textContent = weight + " kg";
-    el("eta").textContent = seconds(eta());
-    const risky = eta() > remaining + 1e-8;
-    el("eta").classList.toggle("danger", risky);
-    el("daylight").classList.toggle("late", remaining < 8 || risky);
     const hint = paused
       ? "已暂停"
       : phase === "ready"
         ? "越重越慢。天黑没到家，黄金全丢！"
         : walking
-          ? risky
-            ? weight
-              ? "来不及了！快丢些黄金。"
-              : "已经在全速赶路了！"
-            : "正在回家，丢掉黄金能走得更快。"
-          : risky
-            ? "背包太重了！先出发，再丢金减重。"
-            : remaining - eta() < 4
-              ? "快出发，再挖可能赶不上！"
-              : "再挖一铲，还是现在回家？";
+          ? "正在回家，丢掉黄金能走得更快。"
+          : "再挖一铲，还是现在回家？";
     if (hint !== latestHint) {
       el("hint").textContent = hint;
       latestHint = hint;

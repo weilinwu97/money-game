@@ -342,17 +342,8 @@ input {
   border-radius: 20px;
   opacity: 0;
 }
-.sunset {
-  background: #292f4b;
-  border-block: 2px solid var(--ink);
-}
-#daylight {
-  height: 10px;
-  display: block;
-  background: #ffce45;
-}
-#daylight.late {
-  background: coral;
+.mine .scene {
+  border-bottom: 2px solid var(--ink);
 }
 .mine article {
   padding: 20px 5%;
@@ -363,17 +354,14 @@ input {
 }
 .stats {
   font-size: 14px;
-  justify-content: space-around;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
 }
 .stats strong {
   font-size: clamp(18px, 4.8vw, 26px);
   font-variant-numeric: tabular-nums;
-}
-.stats div {
-  flex: 1;
-}
-.danger {
-  color: #b83e19;
 }
 .buttons button {
   flex: 1;
