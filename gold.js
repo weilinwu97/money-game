@@ -1,13 +1,53 @@
 // Unlock audio on a user gesture. Keep the visual sequence playable without sound.
 let forestAudio,
   soundOn = true,
-  currentCall;
+  currentCall,
+  currentStrike;
 function enableForest() {
   if (!soundOn) return;
   try {
     forestAudio ??= new (window.AudioContext || window.webkitAudioContext)();
     forestAudio.resume().catch(() => {});
   } catch {}
+}
+function miningSound(kg) {
+  const ctx = forestAudio;
+  if (!soundOn || !ctx) return;
+  const bus = ctx.createGain();
+  currentStrike = bus;
+  bus.connect(ctx.destination);
+  const now = ctx.currentTime;
+  function note(delay, hz, volume, length, endHz = hz) {
+    const start = now + delay;
+    const osc = ctx.createOscillator();
+    const amp = ctx.createGain();
+    osc.frequency.setValueAtTime(hz, start);
+    osc.frequency.exponentialRampToValueAtTime(endHz, start + length);
+    amp.gain.setValueAtTime(0, start);
+    amp.gain.linearRampToValueAtTime(volume, start + 0.003);
+    amp.gain.exponentialRampToValueAtTime(0.0001, start + length);
+    osc.connect(amp).connect(bus);
+    osc.start(start);
+    osc.stop(start + length);
+  }
+
+  // A short stone crack and a metallic pick strike, then the gold lands.
+  const crack = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.08), ctx.sampleRate);
+  const samples = crack.getChannelData(0);
+  const bytes = crypto.getRandomValues(new Uint8Array(samples.length));
+  for (let i = 0; i < samples.length; i++)
+    samples[i] = (bytes[i] / 128 - 1) * 0.14 * Math.exp(-7 * i / samples.length);
+  const source = ctx.createBufferSource();
+  source.buffer = crack;
+  source.connect(bus);
+  source.start(now);
+  note(0, 290, 0.23, 0.12, 80);
+  note(0, 1130, 0.095, 0.14);
+  note(0, 2550, 0.05, 0.09);
+  const pitch = [784, 880, 988, 1175][kg - 2];
+  note(0.115, pitch, 0.105, 0.22);
+  note(0.17, pitch * 1.5, 0.075, 0.32);
+  note(0.17, pitch * 3.06, 0.023, 0.15);
 }
 function howl() {
   const ctx = forestAudio;
@@ -196,7 +236,10 @@ function backpack() {
     el("sound").textContent = soundOn ? "音效开" : "音效关";
     el("sound").setAttribute("aria-pressed", soundOn);
     if (soundOn) enableForest();
-    else currentCall?.disconnect();
+    else {
+      currentCall?.disconnect();
+      currentStrike?.disconnect();
+    }
   };
 
   const attr = (id, key, v) => el(id).setAttribute(key, v);
@@ -418,6 +461,7 @@ function backpack() {
       : -Math.min(5, weight);
     weight += change;
     if (digging) {
+      miningSound(change);
       mined += change;
       lastDig = time;
       if (eta() <= day - time) best = weight;
