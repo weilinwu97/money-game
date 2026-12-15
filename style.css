@@ -388,16 +388,6 @@ input {
 #result strong {
   font-size: 32px;
 }
-#flood {
-  transition: transform 0.8s ease-out;
-}
-.washed #flood {
-  transform: translateY(175px);
-}
-.washed #miner {
-  opacity: 0;
-  transition: opacity 0.2s 0.42s;
-}
 @media (max-height: 750px) and (min-width: 600px) {
   .mine {
     max-width: 510px;
@@ -422,4 +412,12 @@ input {
 }
 .mine .buttons {
   touch-action: manipulation;
+}
+.eyes,
+#windowLight {
+  filter: drop-shadow(0 0 5px #ffb42d);
+}
+.mine .toolbar {
+  flex-wrap: wrap;
+  gap: 6px;
 }

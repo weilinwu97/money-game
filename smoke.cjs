@@ -34,6 +34,15 @@ const assert = require("node:assert/strict");
         performance.now = () => window.now;
         Math.random = () => 0.99;
       });
+      const retry = async (roll) => {
+        await p.evaluate((r) => {
+          Math.random = () => r;
+        }, roll);
+        await click("#again");
+        await p.evaluate(() => {
+          Math.random = () => 0.99;
+        });
+      };
       await click("#dig");
       const sun = () => p.locator("#sun").getAttribute("transform");
       const start = await sun();
@@ -43,23 +52,43 @@ const assert = require("node:assert/strict");
       assert.equal(await sun(), start);
       await click("#pause");
       await skip(30001);
-      assert.match(await p.locator("#result").innerText(), /冲走 5 kg/);
+      await skip(800);
+      assert.equal(await p.locator("#fear").getAttribute("opacity"), "1");
+      assert.equal(
+        await p.locator(".eyes").first().getAttribute("opacity"),
+        "1",
+      );
+      await skip(900);
+      assert.equal(await p.locator("#load").innerText(), "0 kg");
+      assert.equal(await p.locator("#valley > #bag").count(), 1);
+      await skip(2000);
+      assert.match(await p.locator("#result").innerText(), /遗失 5 kg/);
       assert.equal(await p.locator("#journal b").innerText(), "0");
-      await click("#again");
+      await retry(0);
       await click("#dig");
       await skip(24000);
       assert.notEqual(await sun(), start);
-      assert.doesNotMatch(await p.locator("#playfield").innerText(), /秒|快出发|来不及|赶不上/);
+      assert.doesNotMatch(
+        await p.locator("#playfield").innerText(),
+        /秒|快出发|来不及|赶不上/,
+      );
       await click("#leave");
       await skip(6000);
+      await skip(3500);
       assert.match(await p.locator("#result").innerText(), /带回 0 kg/);
-      await click("#again");
+      await retry(0.999);
+      await click("#dig");
+      await skip(24000);
+      await click("#leave");
+      await skip(6000);
+      assert.match(await p.locator("#result").innerText(), /带回 5 kg/);
+      await retry(7 / 12);
       await click("#dig");
       await skip(23900);
       await click("#leave");
       await skip(6200);
       assert.match(await p.locator("#result").innerText(), /带回 5 kg/);
-      await click("#again");
+      await retry(7 / 12);
       await click("#dig");
       await skip(1000);
       await click("#dig");

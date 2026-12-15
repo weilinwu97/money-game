@@ -1,3 +1,63 @@
+// Unlock audio on a user gesture. Keep the visual sequence playable without sound.
+let forestAudio,
+  soundOn = true,
+  currentCall;
+function enableForest() {
+  if (!soundOn) return;
+  try {
+    forestAudio ??= new (window.AudioContext || window.webkitAudioContext)();
+    forestAudio.resume().catch(() => {});
+  } catch {}
+}
+function howl() {
+  const ctx = forestAudio;
+  if (!soundOn || !ctx) return;
+  const master = ctx.createGain();
+  currentCall = master;
+  master.gain.value = 0.16;
+  master.connect(ctx.destination);
+  // Harmonics share a rising call, a wavering plateau and a descending tail.
+  function voice(delay, base, level) {
+    const start = ctx.currentTime + delay;
+    const envelope = ctx.createGain();
+    envelope.connect(master);
+    for (const [s, v] of [
+      [0, 0],
+      [0.12, 0.28],
+      [0.44, 1],
+      [1, 0.72],
+      [1.44, 0.8],
+      [1.9, 0.48],
+      [2.35, 0],
+    ])
+      envelope.gain.linearRampToValueAtTime(v * level, start + s);
+    [1, 0.38, 0.19, 0.08, 0.035].forEach((gain, i) => {
+      const osc = ctx.createOscillator(),
+        amp = ctx.createGain();
+      amp.gain.value = gain;
+      osc.connect(amp).connect(envelope);
+      const pitch = Float32Array.from({ length: 236 }, (_, n) => {
+        const t = n / 100;
+        const sweep =
+          1 +
+          0.68 * (1 - Math.exp(-6 * t)) -
+          0.14 * t -
+          0.43 * Math.max(t - 1.55, 0);
+        return (
+          base *
+          (i + 1) *
+          (sweep + 0.012 * Math.sin(27 * t) + 0.02 * Math.sin(9 * t))
+        );
+      });
+      osc.frequency.setValueCurveAtTime(pitch, start, 2.35);
+      osc.start(start);
+      osc.stop(start + 2.36);
+    });
+  }
+  voice(0, 271, 1);
+  voice(0.32, 270, 0.2);
+  voice(0.67, 208, 0.36);
+}
 // A valley drawn in world coordinates. The trail follows the player's footsteps.
 function valley() {
   const pine = (x, y, k) =>
@@ -41,6 +101,40 @@ function valley() {
  ${rock(570, 277, 1.6) + rock(536, 287, 1.18) + rock(594, 294, 1.3) + star(544, 222, 0.84) + star(580, 204, 0.55)}
  <g fill="none" stroke="#438154" stroke-width="5">${Array.from({ length: 16 }, (_, i) => `<path transform="translate(${i * 41} ${309 + (i % 3) * 16})" d="M-5 -7l5 7 5 -10"/>`).join("")}</g>
  <rect id="night" width="600" height="350" fill="#191d56" stroke="none" opacity="0"/>
+ <g id="wild" opacity="0" stroke="none">
+ <circle cx="503" cy="57" r="24" fill="#fff5cb"/>
+ <circle cx="514" cy="51" r="22" fill="#232350"/>
+ ${[
+   [47, 54],
+   [156, 88],
+   [280, 31],
+   [362, 73],
+   [449, 32],
+   [577, 92],
+   [206, 37],
+   [388, 19],
+ ]
+   .map(([x, y]) => star(x, y, 0.28))
+   .join("")}
+ ${[
+   [378, 151, 1],
+   [212, 185, 0.7],
+   [538, 213, 1.15],
+   [300, 165, 0.9],
+   [453, 188, 0.63],
+   [164, 144, 0.8],
+ ]
+   .map(
+     ([
+       x,
+       y,
+       k,
+     ]) => `<g class="eyes" opacity="0" transform="translate(${x} ${y}) scale(${k})">
+ ${path("M-22 -5Q-18 11 -4 3ZM22 -5Q18 11 4 3Z", "#ffdf62") + circle(-13, 2, 2, "#201b36") + circle(13, 2, 2, "#201b36")}</g>`,
+   )
+   .join("")}
+ <circle id="windowLight" cx="92" cy="175" r="10" opacity="0" fill="#ffe07c"/>
+ </g>
  <g id="miner">
  <ellipse rx="38" ry="7" fill="#18362d" opacity=".26" stroke="none"/>
  <g stroke-width="9" id="legs">${legs}</g>
@@ -54,20 +148,20 @@ function valley() {
  ${path("M-17 -53Q0 -61 14 -50L18 -20H-20Z", "#f06b3f")}
  ${circle(-6, -68, 26, "#ffd9a0") + circle(-18, -66, 2, ink) + circle(-2, -66, 2, ink) + path("M-14 -57q5 5 10 0")}
  ${path("M-35 -76A29 29 0 0 1 23 -76H29V-69H-41V-76Z", gold) + circle(-16, -88, 10, "#fffad8")}
+ <g id="fear" opacity="0">
+ ${circle(-18, -65, 7, "white") + circle(-2, -65, 7, "white") + circle(-17, -65, 2, ink) + circle(-1, -65, 2, ink) + circle(-10, -53, 5, ink)}
+ <path d="M-12 -118v-21M-31 -114l-11 -15M9 -115l11 -16" stroke="#ffe679" stroke-width="6"/>
+ </g>
  <g id="arm">
  ${path("M0 -39L-22 -32L-27 -41L-6 -53", "#ff9c54") + path("M-20 -19L-43 -78", "none").replace("<path", '<path stroke-width="6"') + path("M-69 -60Q-51 -95 -21 -87L-43 -76Z", "#a6cdbe") + circle(-26, -39, 7, "#ffd9a0")}
  </g></g></g>
- <g id="flood" transform="translate(0 370)">
- ${path("M-20 20Q32 -18 92 17T204 14T330 15T470 10T623 15V380H-20Z", "#458cbb")}
- ${path("M-20 52Q45 20 112 52T249 52T391 52T531 52T640 52V380H-20Z", "#296086")}
- ${rock(188, 57, 0.8) + rock(249, 72, 1) + rock(324, 45, 0.62)}
- </g></svg>`;
+</svg>`;
 }
 function backpack() {
   const day = 30;
   const el = (id) => document.getElementById(id);
   show(`<section class="panel mine">
- <div class="row toolbar"><button onclick="home()">← 首页</button><small>CH. 03　/　黄金背包</small><button id="pause" disabled>暂停</button></div>
+ <div class="row toolbar"><button onclick="home()">← 首页</button><small>CH. 03　/　黄金背包</small><button id="sound" aria-pressed="${soundOn}">${soundOn ? "音效开" : "音效关"}</button><button id="pause" disabled>暂停</button></div>
  <div class="scene">${valley()}<span id="pop"></span></div>
  <article>
  <div id="playfield">
@@ -93,7 +187,18 @@ function backpack() {
     best = 0,
     frame,
     latestHint = "";
-  const eta = () => (1 - progress) * (4 + weight * 0.42);
+  // One bounded speed per outing, shared by movement and the end-of-round comparison.
+  const speed = 0.65 + 0.6 * Math.random();
+  const travelTime = () => (4 + weight * 0.42) / speed;
+  const eta = () => (1 - progress) * travelTime();
+  el("sound").onclick = () => {
+    soundOn = !soundOn;
+    el("sound").textContent = soundOn ? "音效开" : "音效关";
+    el("sound").setAttribute("aria-pressed", soundOn);
+    if (soundOn) enableForest();
+    else currentCall?.disconnect();
+  };
+
   const attr = (id, key, v) => el(id).setAttribute(key, v);
   function draw() {
     const ratio = time / day,
@@ -127,6 +232,9 @@ function backpack() {
     );
     attr("dusk", "opacity", Math.min(1, ratio ** 2));
     attr("night", "opacity", 0.76 * ratio ** 5);
+    el("bag").firstElementChild.style.visibility = weight
+      ? "visible"
+      : "hidden";
     el("load").textContent = weight + " kg";
     const hint = paused
       ? "已暂停"
@@ -145,6 +253,83 @@ function backpack() {
         : "背包已空";
     el("dig").disabled = paused || (walking ? !weight : time - lastDig < 0.7);
     el("leave").disabled = paused || !weight || walking;
+  }
+  function escapeAtNight() {
+    phase = "escape";
+    el("pop").hidden = true;
+    el("arm").innerHTML =
+      path("M0 -39L-22 -32L-27 -41L-6 -53", "#ff9c54") +
+      circle(-26, -39, 7, "#ffd9a0");
+    el("legs").innerHTML =
+      '<path id="leftFoot" d="M-7 -24V-5H-14" fill="none"/><path id="rightFoot" d="M7 -24V-5H0" fill="none"/>';
+    attr("legs", "transform", "");
+
+    const start = performance.now();
+    const duration = reduced ? 1.35 : 1.65 + 1.55 * (1 - progress);
+    const origin = trail.getPointAtLength((1 - progress) * distance);
+    const bag = el("bag"),
+      fear = el("fear"),
+      eyes = board.querySelectorAll(".eyes");
+    el("pause").disabled = true;
+    el("dig").disabled = el("leave").disabled = true;
+    el("hint").textContent = "嗷呜——林子里传来了狼嚎！";
+    el("tip").textContent = "";
+    attr("night", "opacity", 0.89);
+    attr("sun", "opacity", 0);
+    attr("wild", "opacity", 1);
+    howl();
+    function animate() {
+      if (!board.isConnected) return;
+      const t = (performance.now() - start) / 1000;
+      eyes.forEach((eye, i) =>
+        eye.setAttribute(
+          "opacity",
+          Math.min(1, Math.max(0, (t - 0.14 * i) * 6)),
+        ),
+      );
+      const fright = t > 0.28;
+      fear.setAttribute("opacity", fright ? 1 : 0);
+      const toss = Math.min(1, Math.max(0, (t - 0.95) / 0.55));
+      if (toss > 0) {
+        if (bag.parentNode !== board) {
+          board.insertBefore(bag, miner);
+          el("load").textContent = "0 kg";
+          el("hint").textContent = "扔下背包，快跑！";
+        }
+        const k = reduced ? 1 : toss;
+        const scale = 1 + Math.min(weight / 75, 0.85) * (1 - k);
+        bag.setAttribute(
+          "transform",
+          `translate(${origin.x + 22 * k} ${origin.y + 20 * k - 53 * Math.sin(k * Math.PI)}) rotate(${k * 100} 25 -38) scale(${scale})`,
+        );
+      }
+      const run = reduced
+        ? Number(t >= duration)
+        : Math.min(1, Math.max(0, (t - 1.24) / (duration - 1.24)));
+      const pos = trail.getPointAtLength((1 - progress) * (1 - run) * distance);
+      const stride = reduced || !run ? 0 : Math.sin(t * 31);
+      const tremble = fright && !run && !reduced ? 3 * Math.sin(t * 57) : 0;
+      miner.setAttribute(
+        "transform",
+        `translate(${pos.x + tremble} ${pos.y - Math.abs(stride) * 7})`,
+      );
+      attr("body", "transform", `rotate(${run ? -18 : tremble} 0 -20)`);
+      attr("leftFoot", "transform", `rotate(${stride * 45} -7 -24)`);
+      attr("rightFoot", "transform", `rotate(${-stride * 45} 7 -24)`);
+      attr(
+        "arm",
+        "transform",
+        `rotate(${run ? -40 + stride * 27 : fright ? 19 : 0} 0 -39)`,
+      );
+      if (t < duration) {
+        frame = requestAnimationFrame(animate);
+        return;
+      }
+      miner.setAttribute("opacity", 0);
+      attr("windowLight", "opacity", 1);
+      finishRun(false);
+    }
+    animate();
   }
   function finishRun(win) {
     phase = "done";
@@ -165,14 +350,12 @@ function backpack() {
         localStorage.setItem("money-v1", JSON.stringify(done));
       } catch {}
       document.querySelector("#journal b").textContent = count();
-    } else {
-      board.classList.add("washed");
     }
     const next = games.findIndex((g, j) => j && !done[g[0]]);
     el("result").innerHTML =
-      `<h2>${win ? "安全到家！" : "天黑了，山洪冲走了背包！"}</h2>
+      `<h2>${win ? "安全到家！" : "人到家了，背包留在了山里。"}</h2>
  <strong>带回 ${saved} kg</strong>
- <small>挖到 ${mined} kg　·　丢弃 ${mined - weight} kg${win ? "" : "　·　冲走 " + weight + " kg"}</small>
+ <small>挖到 ${mined} kg　·　丢弃 ${mined - weight} kg${win ? "" : "　·　遗失 " + weight + " kg"}</small>
  <p>${lesson}</p>
  <div class="row buttons"><button id="again">${win ? "再玩一局" : "重新出发"}</button>
  ${win ? `<button class="primary" onclick="${next < 0 ? "journal()" : "play(" + next + ")"}">${next < 0 ? "我的发现" : "下一章"} →</button>` : ""}</div>`;
@@ -180,26 +363,28 @@ function backpack() {
   }
   // Integrate up to sunset, checking arrival first even if a frame spans both events.
   function tick() {
-    if (phase === "done" || paused || !board.isConnected) return;
+    if (phase === "escape" || phase === "done" || paused || !board.isConnected)
+      return;
     const now = performance.now();
     const dt = Math.min(day - time, Math.max(0, (now - last) / 1000));
     last = now;
     const arrived = phase === "walk" && dt >= eta() - 1e-8;
-    if (phase === "walk")
-      progress = arrived ? 1 : progress + dt / (4 + weight * 0.42);
+    if (phase === "walk") progress = arrived ? 1 : progress + dt / travelTime();
     time += dt;
     draw();
-    if (arrived || time >= day) finishRun(arrived);
+    if (arrived) finishRun(true);
+    else if (time >= day) escapeAtNight();
   }
   function loop() {
     if (!board.isConnected || phase === "done") return;
     if (document.hidden && !paused) togglePause();
     if (!paused) tick();
-    if (phase !== "done") frame = requestAnimationFrame(loop);
+    if (phase !== "done" && phase !== "escape")
+      frame = requestAnimationFrame(loop);
   }
   function togglePause() {
     if (!paused) tick();
-    if (phase === "done") return;
+    if (phase === "done" || phase === "escape") return;
     paused = !paused;
     last = performance.now();
     el("pause").textContent = paused ? "继续" : "暂停";
@@ -217,6 +402,7 @@ function backpack() {
   el("pause").onclick = togglePause;
   el("dig").onclick = () => {
     if (phase === "ready") {
+      enableForest();
       phase = "mine";
       last = performance.now();
       el("pause").disabled = false;
@@ -224,7 +410,7 @@ function backpack() {
       frame = requestAnimationFrame(loop);
     }
     tick();
-    if (phase === "done" || paused) return;
+    if (phase === "escape" || phase === "done" || paused) return;
     const digging = phase === "mine";
     if (digging && time - lastDig < 0.7) return;
     const change = digging
