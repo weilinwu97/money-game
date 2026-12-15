@@ -429,16 +429,11 @@ input {
   text-align: left;
   user-select: text;
 }
-.mine .reading > p {
-  margin: 0 0 10px;
+.reading h3 {
+  margin: 0 0 6px;
+  font-size: 16px;
 }
-.reading summary {
-  cursor: pointer;
-  font-weight: 700;
-  padding-top: 10px;
-  border-top: 1px solid #bfd9c6;
-}
-.reading details p:last-child {
-  margin-bottom: 0;
-  font-weight: 700;
+.mine .reading p {
+  margin: 0;
+  line-height: 1.75;
 }
