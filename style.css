@@ -314,141 +314,124 @@ input {
     transition: none !important;
   }
 }
-/* Ch03 */
-.lab {
-  max-width: 540px;
+/* Golden Backpack */
+.mine {
+  max-width: 630px;
   text-align: center;
+  user-select: none;
 }
-.lab .ribbon {
-  padding: 13px 6%;
-  background: #c1e8cd;
-  border-bottom: 2px solid;
+.mine .toolbar {
+  padding: 12px 5%;
+  font-size: 14px;
 }
-.lab article {
-  padding: clamp(16px, 5vw, 32px);
+.scene {
+  position: relative;
 }
-.lab h1 {
-  font-size: clamp(21px, 5vw, 28px);
-  margin: 0 0 14px;
-}
-.lab h2 {
-  font-size: 18px;
-}
-.lab small {
+#valley {
   display: block;
+  width: 100%;
+}
+#pop {
+  position: absolute;
+  top: 36%;
+  background: #fff3bf;
+  color: var(--ink);
+  font-weight: bold;
+  padding: 3px 9px;
+  border: 2px solid;
+  border-radius: 20px;
+  opacity: 0;
+}
+.sunset {
+  background: #292f4b;
+  border-block: 2px solid var(--ink);
+}
+#daylight {
+  height: 10px;
+  display: block;
+  background: #ffce45;
+}
+#daylight.late {
+  background: coral;
+}
+.mine article {
+  padding: 20px 5%;
+}
+.mine p {
+  font-size: 15px;
+  margin: 15px 0;
+}
+.stats {
+  font-size: 14px;
+  justify-content: space-around;
+}
+.stats strong {
+  font-size: clamp(18px, 4.8vw, 26px);
+  font-variant-numeric: tabular-nums;
+}
+.stats div {
+  flex: 1;
+}
+.danger {
+  color: #b83e19;
+}
+.buttons button {
+  flex: 1;
+  padding: 14px 4px;
+}
+#dig,
+#again {
+  background: var(--sun);
+  border: 2px solid;
+  border-radius: 26px;
+}
+#dig:disabled {
+  opacity: 0.68;
+}
+#tip {
+  display: block;
+  margin-top: 10px;
+  font-weight: 400;
   letter-spacing: 0;
 }
-.lab output {
-  font: bold clamp(29px, 7vw, 40px) system-ui;
-  display: block;
-  margin: 12px auto;
-  overflow-wrap: anywhere;
+#result h2 {
+  font-size: 21px;
 }
-.lab .primary,
-.lab .choice {
-  margin: 14px auto;
-  padding: 12px 10px;
-  width: 100%;
-  text-align: center;
+#result strong {
+  font-size: 32px;
 }
-.lab .row .primary {
-  width: auto;
-  margin: 0;
-  padding: 11px 22px;
+#flood {
+  transition: transform 0.8s ease-out;
 }
-.lab .row {
-  flex-wrap: wrap;
+.washed #flood {
+  transform: translateY(175px);
 }
-.duo {
+.washed #miner {
+  opacity: 0;
+  transition: opacity 0.2s 0.42s;
+}
+@media (max-height: 750px) and (min-width: 600px) {
+  .mine {
+    max-width: 510px;
+    margin: 0;
+  }
+  .mine article {
+    padding: 12px 4%;
+  }
+  .mine {
+    margin-inline: auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mine * {
+    transition: none !important;
+  }
+}
+#hint {
+  min-height: 3.3em;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  margin: 16px 0;
+  place-items: center;
 }
-.duo .choice {
-  margin: 0;
-  min-height: 55px;
-}
-.fund {
-  border: 2px solid #c8d2c7;
-  background: white;
-  border-radius: 18px;
-  padding: 14px 5px;
-  font-size: 13px;
-}
-.fund svg {
-  width: 86%;
-  display: block;
-  margin: 6px auto;
-}
-.fund[aria-pressed="true"] {
-  background: #dcf4db;
-  border-color: var(--ink);
-  box-shadow: 0 3px var(--ink);
-}
-#fund1[aria-pressed="true"] {
-  background: #ffe0cc;
-}
-#cash {
-  width: 100px;
-  border: none;
-  border-bottom: 1px dashed;
-  background: transparent;
-  color: inherit;
-  font: bold 17px system-ui;
-}
-.lab .lock {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: #fff0bd;
-  border-radius: 15px;
-  padding: 10px;
-  gap: 8px;
-}
-#lock {
-  width: 20px;
-  height: 20px;
-}
-#mix {
-  accent-color: #c34b1c;
-}
-.lab details {
-  padding: 10px;
-}
-.lab summary {
-  cursor: pointer;
-  font-weight: bold;
-}
-.plot {
-  width: 100%;
-  background: #f2f6eb;
-  border-radius: 16px;
-  margin: 10px 0;
-  display: block;
-}
-.labels {
-  font-size: 14px;
-  font-weight: bold;
-  color: #137058;
-}
-.labels span:last-child {
-  color: #ac4113;
-}
-.labels strong {
-  font-size: clamp(16px, 4vw, 21px);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .trace {
-    stroke-dasharray: 1;
-    animation: draw 0.95s ease-out;
-  }
-  @keyframes draw {
-    from {
-      stroke-dashoffset: 1;
-    }
-    to {
-      stroke-dashoffset: 0;
-    }
-  }
+.mine .buttons {
+  touch-action: manipulation;
 }
