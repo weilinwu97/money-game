@@ -1,289 +1,289 @@
-// Precompute the entire market before the player makes any trades.
-function createMarket() {
-  const pick = (a) => a[Math.floor(Math.random() * a.length)];
-  const prices = [
-    100,
-    110,
-    120,
-    102,
-    130,
-    140,
-    ...pick([
-      [157, 178, 205],
-      [165, 112, 72],
-      [118, 150, 126],
-      [152, 98, 158],
-    ]),
+// Each row is a pair of indexed portfolio values. Sample a complete path
+// before any decisions so replaying a trade never changes market prices.
+function marketPath() {
+  const opening = [
+    [100, 100],
+    [103, 108],
+    [102, 103],
+    [107, 116],
+    [110, 120],
+    [116, 135],
+    [122, 150],
+    [119, 126],
+    [128, 158],
+    [135, 154],
+    [140, 180],
   ];
-  // Each investor starts with one unit of wealth. Decisions use only current and past prices.
-  const peers = Array.from({ length: 100 }, () => {
-    const start = pick([0, 0, 0, 0, 1, 3]),
-      fraction = pick([0.25, 0.5, 0.75, 1, 1, 1]),
-      style = pick(["hold", "dip", "sell", "hold"]);
-    let cash = 1,
-      shares = 0;
-    return prices.map((price, t) => {
-      const wealth = cash + shares * price;
-      if (
-        t === start ||
-        (style === "dip" && t > start && price < prices[t - 1])
-      ) {
-        const spent = cash * (t === start ? fraction : 1);
-        cash -= spent;
-        shares += spent / price;
-      } else if (style === "sell" && wealth >= 1.3) {
-        cash = wealth;
-        shares = 0;
-      }
-      return {
-        gain: Math.round((wealth - 1) * 10000) / 100,
-        weight: (shares * price) / wealth,
-      };
-    });
-  });
-  return { prices, peers };
+  const tails = [
+    [
+      [146, 194],
+      [144, 172],
+      [150, 210],
+      [155, 225],
+      [158, 246],
+      [150, 209],
+      [162, 255],
+      [168, 278],
+    ],
+    [
+      [143, 190],
+      [137, 145],
+      [129, 106],
+      [124, 85],
+      [119, 76],
+      [126, 103],
+      [118, 81],
+      [111, 65],
+    ],
+    [
+      [132, 130],
+      [140, 175],
+      [135, 147],
+      [143, 158],
+      [141, 128],
+      [148, 172],
+      [142, 141],
+      [146, 152],
+    ],
+    [
+      [136, 151],
+      [129, 114],
+      [120, 82],
+      [117, 72],
+      [124, 115],
+      [137, 170],
+      [145, 194],
+      [156, 222],
+    ],
+  ];
+  return opening.concat(tails[Math.floor(Math.random() * tails.length)]);
 }
 function risk() {
   const el = (id) => document.getElementById(id);
-  const round = (n) => Math.round(n * 100) / 100;
-  const percent = (n) => (n > 0 ? "+" : "") + round(n) + "%";
-  const money = (n) => "$" + round(n).toLocaleString("en-US");
-  const field = (id, label, value, min = 1) =>
-    `<label>${label}<input id="${id}" type="number" inputmode="numeric" required min="${min}" max="1000000000" value="${value}"></label>`;
-  page(`<form id="setup"><h1>试着炒一次股</h1><p>用虚拟现金买卖 NOVA 股票。每个月你都能调整投资，最多体验 8 个月。</p>
- ${field("capital", "你手上有多少现金？（美元）", 10000)}
- ${field("target", "你希望最后拥有多少钱？", 12000)}
- <div class="presets">${[10, 20, 50, 100].map((n) => `<button type="button" data-pct="${n}">+${n}%</button>`).join("")}</div>
- <label>赚到的钱想用来做什么？（选填）<select id="purpose"><option>还没想好</option><option>去旅行</option><option>买新电脑</option><option>存首付</option><option>给家人</option></select></label>
- <p><small>金额仅用于本局，无需填写真实存款。</small></p>
- <button class="primary">进入模拟市场 →</button></form>`);
-  const capital = el("capital"),
-    goal = el("target");
-  capital.max = 999999999;
-  function preset(n) {
-    goal.value = Math.ceil((+capital.value * (100 + n)) / 100);
-    goal.setCustomValidity("");
-  }
-  capital.oninput = () => preset(20);
-  goal.oninput = () => goal.setCustomValidity("");
-  main
-    .querySelectorAll("[data-pct]")
-    .forEach((b) => (b.onclick = () => preset(+b.dataset.pct)));
-  el("setup").onsubmit = (e) => {
-    e.preventDefault();
-    if (+goal.value <= +capital.value) {
-      goal.setCustomValidity("目标金额需要高于初始现金");
-      return goal.reportValidity();
-    }
-    simulate(+capital.value, +goal.value, el("purpose").value);
+  const names = ["均衡型", "进取型"],
+    colors = ["#137058", "#c34b1c"];
+  const money = (n) =>
+    Math.abs(n).toLocaleString("en-US", {
+      style: "currency",
+      currency: "USD",
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 2,
+    });
+  const signed = (n) => (n < 0 ? "−" : n > 0 ? "+" : "") + money(n);
+  const cents = (n) => Math.round(n * 100) / 100;
+  const screen = (html) =>
+    show(
+      `<section class="panel lab"><div class="row ribbon"><button onclick="home()">← 首页</button><small>03　/　再来一次就好</small></div><article>${html}</article></section>`,
+    );
+  const pair = (a, b) =>
+    `<div class="duo"><button class="choice" id="out">${a}</button><button class="choice" id="go">${b}</button></div>`;
+  const line = (values, color, animate = false) =>
+    `<polyline points="${values}" fill="none" stroke="${color}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" pathLength="1" class="${animate ? "trace" : ""}"/>`;
+  screen(`<h1>拿多少试试看？</h1>
+ <label>虚拟现金　$ <input id="cash" type="number" inputmode="numeric" min="100" max="10000000" value="10000" required></label>
+ <output id="stake"></output><input type="range" id="size" aria-label="投入现金比例" min="5" step="5" value="20" max="100">
+ <div class="duo">${names
+   .map(
+     (name, i) => `<button class="fund" aria-pressed="${!i}" id="fund${i}">
+ <small>${i ? "Growth" : "Balanced"}</small><strong>${name}</strong>
+ <svg viewBox="0 0 120 64" aria-hidden="true">${line(i ? "4,57 18,32 27,47 48,19 61,44 77,26 87,36 116,6" : "4,55 21,44 35,47 55,38 64,41 87,26 96,30 116,21", colors[i])}</svg>
+ ${i ? "波动大 · 潜力高" : "波动小 · 增长适中"}</button>`,
+   )
+   .join("")}</div>
+ <button class="primary" id="start">开始投资 →</button><small>虚拟行情 · 两种组合都可能亏损</small>`);
+  let fund = 0;
+  const cash = el("cash"),
+    size = el("size");
+  const stake = () => cents((cash.valueAsNumber * size.value) / 100);
+  const refresh = () => {
+    el("stake").textContent = cash.validity.valid
+      ? money(stake())
+      : "请输入 100 至 1000 万的整数";
+  };
+  cash.oninput = size.oninput = refresh;
+  refresh();
+  names.forEach(
+    (_, i) =>
+      (el("fund" + i).onclick = () => {
+        fund = i;
+        names.forEach((_, j) =>
+          el("fund" + j).setAttribute("aria-pressed", i === j),
+        );
+      }),
+  );
+  el("start").onclick = () => {
+    if (cash.reportValidity()) run(+cash.value, stake());
   };
 
-  function simulate(initial, original, purpose) {
-    const { prices, peers } = createMarket();
-    const last = prices.length - 1;
-    let openEnded = false,
-      t = 0,
-      cash = initial,
-      shares = 0,
-      reserve = 0,
-      target = original,
-      peak = initial,
-      raises = 0,
-      first = null,
-      previous = null;
-    const stock = () => shares * prices[t];
-    const total = () => round(cash + reserve + stock());
-    const gain = () => round((total() / initial - 1) * 100);
-    const use = purpose === "还没想好" ? "" : ` · ${purpose}`;
-    function screen(body) {
-      page(body);
-      main.querySelector(".panel").classList.add("market");
+  function run(budget, amount) {
+    const path = marketPath(),
+      last = path.length - 1;
+    let t = 4,
+      wish,
+      preferExit,
+      checkpoint,
+      previous;
+    let holdings = [0, 0],
+      safe = 0,
+      idle = budget - amount;
+    holdings[fund] = amount / 100;
+    const value = () =>
+      holdings.reduce((sum, units, i) => sum + units * path[t][i], 0);
+    const gain = () => cents(value() + safe + idle - budget);
+    const alternative = (i) => cents(amount * (path[t][i] / 100 - 1));
+    function plot(indices, highlight) {
+      const rows = path.slice(0, t + 1);
+      const values = rows.flatMap((row) => indices.map((i) => row[i]));
+      const min = Math.min(...values) - 5,
+        max = Math.max(...values) + 5;
+      const y = (n) => 12 + (114 * (max - n)) / (max - min);
+      return `<svg class="plot" viewBox="0 0 320 140" role="img" aria-label="组合走势，虚线为起点">
+ <path d="M8 24H312M8 69H312M8 114H312" stroke="#d3e1d6"/>
+ <path d="M8 ${y(100)}H312" stroke-dasharray="4 4" stroke="#779789"/>
+ ${indices.map((i) => line(rows.map((p, j) => `${8 + (304 * j) / t},${y(p[i])}`).join(" "), colors[i], i === highlight) + `<circle cx="312" cy="${y(path[t][i])}" fill="${colors[i]}" r="5"/>`).join("")}</svg>`;
     }
-    function chart() {
-      const seen = prices.slice(0, t + 1);
-      const low = Math.min(90, ...seen) - 4,
-        high = Math.max(120, ...seen) + 4;
-      const x = (i) => 12 + i * 34,
-        y = (v) => 88 - (76 * (v - low)) / (high - low);
-      const points = seen.map((price, i) => `${x(i)},${y(price)}`).join(" ");
-      return `<div class="quote"><div class="row"><strong>NOVA　${money(prices[t])}</strong><small>${t ? "第 " + t + " / 8 个月" : "开盘 · 每股 $100"}</small></div>
- <svg viewBox="0 0 296 100" role="img" aria-label="每股价格走势 ${seen.join("，")}">
- <path d="M12 12H284M12 50H284M12 88H284" stroke="#d0decd"/>
- <path d="M12 ${y(100)}H284" stroke="#749f89" stroke-dasharray="3 3"/>
- <polygon points="12,96 ${points} ${x(t)},96" fill="#9ad5b5" opacity=".5"/>
- <polyline points="${points}" stroke="#18604a" fill="none" stroke-width="3" stroke-linejoin="round"/>
- ${seen.map((p, i) => `<circle cx="${x(i)}" cy="${y(p)}" r="${i === t ? 5 : 3}" fill="${i === t ? "#ffce45" : "white"}" stroke="#163c32" stroke-width="2"/>`).join("")}</svg></div>`;
+    function opening() {
+      screen(`<small>${names[fund]} · 目前赚了</small><output>${signed(gain())}</output>${plot([fund], fund)}
+ ${t === 4 ? pair("想兑现", "再等等") : '<button class="primary" id="plan">这笔钱能做什么？ →</button>'}`);
+      if (t === 4) {
+        el("out").onclick = () => wishes(true);
+        el("go").onclick = () => {
+          t = 10;
+          opening();
+        };
+      } else el("plan").onclick = () => wishes(false);
     }
-    const summary =
-      () => `<div class="row"><h1>${money(total())}</h1><b>${percent(gain())}</b></div>
- 总资产目标 ${money(target)}${use}${meter(Math.min(100, Math.max(0, ((total() - initial) / (target - initial)) * 100)))}
- ${chart()}<div class="row"><span>现金 ${money(cash)}</span><span>股票 ${money(stock())}</span></div>${reserve ? "已锁定 " + money(reserve) : ""}`;
-    function advance() {
-      t++;
-      peak = Math.max(peak, total());
-      if (t === last) return settle();
-      if (!reserve && !openEnded && total() >= target) return checkpoint();
-      trade();
-    }
-    function trade() {
-      const active = peers.filter((p) => p[t].weight > 0).length;
+    function wishes(early) {
+      const choices = [
+        [2000, "🌏 海外旅行"],
+        [1500, "💻 新电脑"],
+        [800, "✈️ 短途旅行"],
+        [200, "🎧 新耳机"],
+        [50, "🍜 吃顿大餐"],
+        [5, "☕ 喝杯咖啡"],
+      ]
+        .filter(([cost]) => cost <= gain())
+        .slice(0, 2);
+      choices.push([gain(), "💰 存起来"], [0, "暂时没想好"]);
       screen(
-        summary() +
-          `<p>${t ? `同场 100 位模拟投资者中，${active}% 仍持有股票。` : "选择投入金额，或先观察一个月。可买零股，不计手续费。"}</p>
- <div class="orders">
- ${cash > 0.005 ? `<button class="choice" id="buy">${shares ? "再买一点" : "买入股票"}</button>` : ""}
- <button class="choice" id="hold">${shares ? "继续持有" : "再观察"} →</button>
- ${shares ? '<button class="choice" id="half">卖掉一半</button><button class="choice" id="sell">全部卖出</button>' : ""}</div>`,
+        `<h1>利润想怎么用？</h1><output>${signed(gain())}</output><div class="duo">${choices.map(([cost, label], i) => `<button class="choice" id="wish${i}">${label}${cost && i < choices.length - 2 ? `<small>${money(cost)}</small>` : ""}</button>`).join("")}</div>`,
       );
-      el("hold").onclick = advance;
-      if (shares) {
-        el("sell").onclick = settle;
-        el("half").onclick = () => {
-          cash += stock() / 2;
-          shares /= 2;
-          advance();
-        };
-      }
-      if (el("buy"))
-        el("buy").onclick = () => {
-          main.querySelector(".orders").innerHTML =
-            `<label id="amount" for="allocation"></label><input id="allocation" type="range" min="1" max="100" value="50"><div class="row"><button id="cancel">取消</button><button id="confirm" class="primary">确认买入</button></div>`;
-          const amount = () => cash * (+el("allocation").value / 100);
-          const update = () =>
-            (el("amount").textContent =
-              `投入现金的 ${el("allocation").value}% · ${money(amount())}`);
-          el("allocation").oninput = update;
-          update();
-          el("cancel").onclick = trade;
-          el("confirm").onclick = () => {
-            const cost = amount();
-            cash -= cost;
-            shares += cost / prices[t];
-            advance();
-          };
-          el("allocation").focus();
-        };
+      choices.forEach(
+        ([cost, label], i) =>
+          (el("wish" + i).onclick = () => {
+            wish = { cost, label };
+            checkpoint = { t, profit: gain() };
+            if (early) return reveal(true);
+            screen(
+              `<h1>${cost ? label : "这笔利润够了吗？"}</h1><output>${signed(gain())}</output>${cost ? "现在就能实现。" : ""}${pair("想兑现", "想继续")}`,
+            );
+            el("out").onclick = () => reveal(true);
+            el("go").onclick = () => reveal(false);
+          }),
+      );
     }
+    function reveal(intent) {
+      preferExit = intent;
+      const all = fund === 1 && amount < budget;
+      screen(`<h1>如果当初选了另一边？</h1><small>同样投入 ${money(amount)}</small>
+ ${plot([fund, 1 - fund], 1 - fund)}
+ <div class="duo labels">${names.map((name, i) => `<div style="color:${colors[i]}">${name}${fund === i ? " · 你" : ""}<strong>${signed(alternative(i))}</strong></div>`).join("")}</div>
+ ${all ? `<p>如果全投进取型，利润是 ${money(budget * (path[t][1] / 100 - 1))}。</p>` : ""}
+ ${pair("全部兑现", "再赚一点")}`);
+      el("out").onclick = () => end(true);
+      el("go").onclick = allocate;
+    }
+    opening();
 
-    function checkpoint() {
-      if (first) return decide(false);
-      screen(
-        `<h1>达成目标了！</h1>第 ${t} 个月，你的总资产达到 <b>${money(total())}</b>，现在可以兑现最初的计划了。<div class="note">原定目标　${money(original)}${use}</div>你现在打算怎么做？下一步再确认交易。`,
-      );
-      choose(["全部卖出", "继续投资"], (intent) => {
-        const threshold = [100, 75, 50, 35, 25, 15, 10, 5].find(
-          (n) => n > gain() && peers.some((p) => p[t].gain >= n),
-        );
-        const group = peers.filter((p) =>
-          threshold ? p[t].gain >= threshold : p[t].gain >= gain(),
-        );
-        first = {
-          t,
-          cash,
-          shares,
-          peak,
-          amount: total(),
-          intent,
-          group,
-          threshold,
-          rate: gain(),
-        };
-        decide(true);
-      });
-    }
-    const actions = ["全部卖出", "继续投资", "锁定原目标，余款继续投资"];
-    function decide(compare) {
-      const a = first;
-      const label = a.threshold
-        ? `收益率至少达到 ${a.threshold}%`
-        : "收益率达到或超过你";
-      screen(
-        compare
-          ? `<h1>股价没变，你的决定呢？</h1><div class="quote"><small>本局市场动态 · 100 位模拟投资者</small>
- <h2>${a.group.length}% 的模拟投资者${label}</h2>
- <p>你的总收益率　<b>${percent(a.rate)}</b></p>
- <div class="crowd" style="--share:${a.group.length}%"></div>
- <small>按同一股价走势模拟，不含真实用户数据</small></div>
- <p>总资产仍是 ${money(a.amount)}。刚才你选了「${actions[a.intent]}」。现在确认你的决定。</p>`
-          : `<h1>又一次达标</h1>你现在有 ${money(total())}，已经达到 ${money(target)} 的新目标。`,
-      );
-      choose(total() > original ? actions : actions.slice(0, 2), (k) => {
-        if (compare) a.choice = k;
-        if (k === 0) return settle();
-        if (k === 2) {
-          reserve = original;
-          const available = cash + stock() - reserve;
-          cash = 0;
-          shares = available / prices[t];
-          return advance();
-        }
-        screen(`<h1>这次，多少才够？</h1>你现在有 ${money(total())}。原定目标是 ${money(original)}${use}。
- <form id="raise">${field("higher", "新的总资产目标（美元）", Math.ceil(total() * 1.2), Math.floor(total()) + 1)}
- <div class="row"><button type="button" id="keep">不提高目标</button><button class="primary">确认新目标</button></div></form>`);
-        el("higher").max = 1000000000000;
-        el("keep").onclick = () => {
-          openEnded = true;
-          trade();
-        };
-        el("raise").onsubmit = (e) => {
-          e.preventDefault();
-          raises++;
-          target = +el("higher").value;
-          trade();
-        };
-      });
-    }
-    function settle() {
-      const amount = total();
-      const reached = amount >= original;
-      const a = first;
-      const lesson = a
-        ? a.intent !== a.choice
-          ? "股价没变，你却改了主意。如果看不到别人的收益，你还会做同样的决定吗？"
-          : "看到别人的收益后，你保留了原来的决定。为了多赚一些，你愿意拿多少已经到手的钱冒险？"
-        : reached
-          ? "最后一个月才达标。现在回头看，什么对你来说已经足够？"
-          : "这次没有达到目标。为了追上原定数字，你愿意让多少本金承担风险？";
-      let extra = `<div class="quote">开局 ${money(initial)} → 最后 <b>${money(amount)}</b><br>原目标 ${money(original)}${use}<br>最高资产 ${money(peak)} · 提高目标 ${raises} 次${reserve ? "<br>锁定资金 " + money(reserve) : ""}
- ${previous !== null ? "<br>同一行情，上次结算 " + money(previous) : ""}</div>`;
-      extra += chart();
-      if (t < last)
-        extra += `<p>如果保持当时的持股不动，第 8 个月的总资产会是 ${money(cash + reserve + shares * prices[last])}。</p>`;
-      if (a) {
-        const group = a.group;
-        const avg = (fn) =>
-          group.reduce((sum, p) => sum + fn(p), 0) / group.length;
-        extra += `<h2>回到第 ${a.t} 个月</h2>当时你有 ${money(a.amount)}（${percent(a.rate)}）。看到数据前后，你的决定是
- <div class="note">${actions[a.intent]} → ${actions[a.choice]}</div>`;
-        if (group.length)
-          extra += `<p>还记得当时${a.threshold ? "收益至少 " + a.threshold + "%" : "收益不低于你"} 的 ${group.length} 位模拟投资者吗？他们平均把 ${round(avg((p) => p[a.t].weight) * 100)}% 的资产放在股票里。</p>
- <div class="quote">这组人的平均收益率<br>当时 ${percent(avg((p) => p[a.t].gain))} → 第 8 个月 ${percent(avg((p) => p[last].gain))}<br>最终有 ${group.filter((p) => p[last].gain < 0).length} 人亏了本金。</div>`;
-        extra +=
-          '<button class="choice" id="rewind">↶ 回到首次达标，换个决定</button>';
+    function allocate() {
+      const invested = value();
+      const canLock = !safe && wish.cost > 0 && invested >= wish.cost;
+      screen(`<h1>接下来，怎么分？</h1>
+ ${canLock ? `<label class="lock"><input type="checkbox" id="lock">留出 ${wish.label}　${money(wish.cost)}</label>` : ""}
+ ${safe ? `<p>已留出 ${money(safe)} · ${wish.label}</p>` : ""}
+ <output id="pool"></output>
+ <div class="row"><span id="balanced"></span><span id="growth"></span></div>
+ <input aria-label="进取型比例" id="mix" type="range" min="0" max="100" value="${Math.round(((holdings[1] * path[t][1]) / invested) * 100)}">
+ ${idle > 0 ? `<details><summary>＋ 追加现金</summary><span id="added"></span><input aria-label="追加比例" id="add" type="range" min="0" max="100" value="0"></details>` : ""}
+ <button class="primary" id="apply">确认分配 →</button><button id="back">返回</button>`);
+      const extra = () => cents((idle * Number(el("add")?.value || 0)) / 100);
+      const locked = () => (el("lock")?.checked ? wish.cost : 0);
+      const pool = () => invested + extra() - locked();
+      function draw() {
+        el("pool").textContent = money(pool());
+        el("balanced").textContent = "均衡型 " + (100 - el("mix").value) + "%";
+        el("growth").textContent = "进取型 " + el("mix").value + "%";
+        if (el("added")) el("added").textContent = "追加 " + money(extra());
       }
-      finish(
-        reached
-          ? "你保住了最初的目标"
-          : a
-            ? "曾经够了，后来呢？"
-            : "这次没有达标",
-        `第 ${t} 个月结算。${a ? "首次达标后，你" + (a.choice === 0 ? "卖出了全部股票。" : a.choice === 2 ? "保护了原定金额。" : "选择了继续投资。") : t === last ? "本轮市场已收盘。" : "你在到达目标前卖出了股票。"}`,
-        lesson,
-        extra,
-      );
-      if (a)
-        el("rewind").onclick = () => {
-          previous = amount;
-          openEnded = false;
-          t = a.t;
-          cash = a.cash;
-          shares = a.shares;
-          peak = a.peak;
-          target = original;
-          reserve = raises = 0;
-          decide(true);
-        };
+      main.querySelectorAll("input").forEach((input) => (input.oninput = draw));
+      draw();
+      el("back").onclick = () =>
+        t === checkpoint.t ? reveal(preferExit) : update();
+      el("apply").onclick = () => {
+        const amount = pool(),
+          weight = el("mix").value / 100;
+        idle = cents(idle - extra());
+        safe += locked();
+        holdings = [
+          (amount * (1 - weight)) / path[t][0],
+          (amount * weight) / path[t][1],
+        ];
+        advance();
+      };
     }
-    trade();
+    function advance() {
+      t = t === 4 ? 10 : t + 4;
+      if (t >= last) return end(false);
+      update();
+    }
+    function update() {
+      screen(`<small>累计盈亏</small><output>${signed(gain())}</output>
+ ${plot([0, 1], holdings[1] ? 1 : 0)}
+ <div class="row labels"><span>均衡型 ${money(holdings[0] * path[t][0])}</span><span>进取型 ${money(holdings[1] * path[t][1])}</span></div>
+ ${wish.cost ? `<p>${wish.label}　${safe ? "已留出 " + money(safe) : gain() >= wish.cost ? "利润够了 ✓" : "利润还不够"}</p>` : ""}
+ ${pair("全部兑现", "继续持有")}<button id="adjust">调整分配 / 追加现金</button>`);
+      el("out").onclick = () => end(false);
+      el("go").onclick = advance;
+      el("adjust").onclick = allocate;
+    }
+    function end(exit) {
+      const profit = gain();
+      const changed = preferExit !== exit;
+      const result = safe
+        ? "已留出 " + money(safe)
+        : profit >= wish.cost
+          ? "利润够了 ✓"
+          : "利润不够了";
+      const note = changed
+        ? "看到另一条线后，你改变了决定。"
+        : "看到另一条线后，你坚持了原来的决定。";
+      const question = exit
+        ? "如果另一边赚得更多，你还满意吗？"
+        : profit < checkpoint.profit
+          ? "回到当时，你愿意为多赚一点冒多大的险？"
+          : "赚到这里，你觉得够了吗？";
+      const next = games.findIndex((g, j) => j && !done[g[0]]);
+      done["03"] = note + question;
+      try {
+        localStorage.setItem("money-v1", JSON.stringify(done));
+      } catch {}
+      screen(`<small>本局盈亏</small><output>${signed(profit)}</output>
+ ${wish.cost ? `<h2>${wish.label} · ${result}</h2>` : ""}
+ <div class="note"><div class="row"><span>比较前 · ${preferExit ? "想兑现" : "想继续"}</span><strong>${signed(checkpoint.profit)}</strong></div>
+ <div class="row"><span>比较后 · ${exit ? "兑现了" : "继续了"}</span><strong>${signed(checkpoint.profit)}</strong></div>
+ ${previous !== undefined ? `<small>上次结算　${signed(previous)}</small>` : ""}</div>
+ <p>${question}</p>
+ <button class="choice" id="rewind">↶ 回到比较时刻</button>
+ <div class="row"><button onclick="play(0)">再玩一局</button><button class="primary" onclick="${next === -1 ? "journal()" : "play(" + next + ")"}">${next === -1 ? "我的发现" : "下一章"} →</button></div>`);
+      el("rewind").onclick = () => {
+        previous = profit;
+        t = checkpoint.t;
+        idle = budget - amount;
+        safe = 0;
+        holdings = [0, 0];
+        holdings[fund] = amount / 100;
+        reveal(preferExit);
+      };
+    }
   }
 }

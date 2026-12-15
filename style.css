@@ -314,100 +314,141 @@ input {
     transition: none !important;
   }
 }
-/* Chapter 03 */
-.market .art {
-  height: 60px;
-  background: #c1e8cd !important;
-}
-.market .art svg {
-  display: none;
-}
-.market .back {
-  top: 11px;
-}
-.market article {
-  padding: 18px 5% 24px;
-}
-.market h1,
-#setup h1 {
-  margin: 8px 0;
-  font-size: clamp(22px, 5vw, 30px);
-}
-.market h2 {
-  font-size: 21px;
-  margin: 8px 0;
-}
-form label {
-  display: block;
-  font-weight: bold;
-  margin: 14px 0 6px;
-}
-form input,
-form select {
-  background: white;
-  display: block;
-  width: 100%;
-  color: inherit;
-  font: inherit;
-  padding: 8px 12px;
-  height: 48px;
-  border: 1px solid;
-  border-radius: 12px;
-  margin-top: 6px;
-  cursor: auto;
-}
-.presets,
-.orders {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 9px;
-  margin-top: 12px;
-}
-.presets {
-  grid-template-columns: repeat(4, 1fr);
-}
-.presets button {
-  border-radius: 24px;
-  background: #ffebaf;
-  padding: 8px 0;
-}
-.orders .choice {
+/* Ch03 */
+.lab {
+  max-width: 540px;
   text-align: center;
-  padding: 10px 2px;
 }
-.orders :is(label, input, .row) {
-  grid-column: 1/-1;
+.lab .ribbon {
+  padding: 13px 6%;
+  background: #c1e8cd;
+  border-bottom: 2px solid;
 }
-.quote {
-  padding: 14px;
-  background: #e8f4e8;
-  border-radius: 16px;
-  margin: 14px 0;
+.lab article {
+  padding: clamp(16px, 5vw, 32px);
+}
+.lab h1 {
+  font-size: clamp(21px, 5vw, 28px);
+  margin: 0 0 14px;
+}
+.lab h2 {
+  font-size: 18px;
+}
+.lab small {
+  display: block;
+  letter-spacing: 0;
+}
+.lab output {
+  font: bold clamp(29px, 7vw, 40px) system-ui;
+  display: block;
+  margin: 12px auto;
   overflow-wrap: anywhere;
 }
-.quote svg {
+.lab .primary,
+.lab .choice {
+  margin: 14px auto;
+  padding: 12px 10px;
   width: 100%;
-  display: block;
-  max-height: 132px;
+  text-align: center;
 }
-.quote circle:last-child {
-  animation: pop 0.36s;
-  transform-box: fill-box;
-  transform-origin: center;
+.lab .row .primary {
+  width: auto;
+  margin: 0;
+  padding: 11px 22px;
 }
-.crowd {
-  height: 16px;
-  background: linear-gradient(
-    to right,
-    #267756 var(--share),
-    #c4daca var(--share)
-  );
-  border-radius: 8px;
-  margin-bottom: 8px;
-}
-.market .row {
+.lab .row {
   flex-wrap: wrap;
 }
-#setup .primary {
+.duo {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 16px 0;
+}
+.duo .choice {
+  margin: 0;
+  min-height: 55px;
+}
+.fund {
+  border: 2px solid #c8d2c7;
+  background: white;
+  border-radius: 18px;
+  padding: 14px 5px;
+  font-size: 13px;
+}
+.fund svg {
+  width: 86%;
+  display: block;
+  margin: 6px auto;
+}
+.fund[aria-pressed="true"] {
+  background: #dcf4db;
+  border-color: var(--ink);
+  box-shadow: 0 3px var(--ink);
+}
+#fund1[aria-pressed="true"] {
+  background: #ffe0cc;
+}
+#cash {
+  width: 100px;
+  border: none;
+  border-bottom: 1px dashed;
+  background: transparent;
+  color: inherit;
+  font: bold 17px system-ui;
+}
+.lab .lock {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #fff0bd;
+  border-radius: 15px;
+  padding: 10px;
+  gap: 8px;
+}
+#lock {
+  width: 20px;
+  height: 20px;
+}
+#mix {
+  accent-color: #c34b1c;
+}
+.lab details {
+  padding: 10px;
+}
+.lab summary {
+  cursor: pointer;
+  font-weight: bold;
+}
+.plot {
   width: 100%;
+  background: #f2f6eb;
+  border-radius: 16px;
+  margin: 10px 0;
+  display: block;
+}
+.labels {
+  font-size: 14px;
+  font-weight: bold;
+  color: #137058;
+}
+.labels span:last-child {
+  color: #ac4113;
+}
+.labels strong {
+  font-size: clamp(16px, 4vw, 21px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .trace {
+    stroke-dasharray: 1;
+    animation: draw 0.95s ease-out;
+  }
+  @keyframes draw {
+    from {
+      stroke-dashoffset: 1;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
 }
