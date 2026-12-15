@@ -34,6 +34,15 @@ const assert = require("node:assert/strict");
         performance.now = () => window.now;
         Math.random = () => 0.99;
       });
+      async function checkReading(expected) {
+        const reading = p.locator("#chapter-note p").last();
+        assert.equal(await reading.isVisible(), false);
+        await click("#chapter-note summary");
+        assert.equal(await reading.isVisible(), true);
+        assert.match(await reading.innerText(), expected);
+        await click("#chapter-note summary");
+        assert.equal(await reading.isVisible(), false);
+      }
       const retry = async (roll) => {
         await p.evaluate((r) => {
           Math.random = () => r;
@@ -64,6 +73,7 @@ const assert = require("node:assert/strict");
       await skip(2000);
       assert.match(await p.locator("#result").innerText(), /遗失 5 kg/);
       assert.equal(await p.locator("#journal b").innerText(), "0");
+      await checkReading(/哪一铲/);
       await retry(0);
       await click("#dig");
       await skip(24000);
@@ -102,6 +112,7 @@ const assert = require("node:assert/strict");
       await click("#leave");
       await skip(8300);
       assert.match(await p.locator("#result").innerText(), /带回 10 kg/);
+      await checkReading(/掉头回矿/);
       await retry(7 / 12);
       await click("#dig");
       await skip(26000);
@@ -128,6 +139,7 @@ const assert = require("node:assert/strict");
       await skip(9000);
       assert.match(await p.locator("#result").innerText(), /丢弃 5 kg/);
       assert.match(await p.locator("#result").innerText(), /带回 5 kg/);
+      await checkReading(/哪一铲/);
       await click("#result .primary");
       for (let i = 0; i < 3; i++) {
         await choose();

@@ -421,3 +421,24 @@ input {
   flex-wrap: wrap;
   gap: 6px;
 }
+.mine .reading {
+  margin: 16px 0;
+  padding: 14px 18px;
+  border-radius: 16px;
+  background: #e4f2e4;
+  text-align: left;
+  user-select: text;
+}
+.mine .reading > p {
+  margin: 0 0 10px;
+}
+.reading summary {
+  cursor: pointer;
+  font-weight: 700;
+  padding-top: 10px;
+  border-top: 1px solid #bfd9c6;
+}
+.reading details p:last-child {
+  margin-bottom: 0;
+  font-weight: 700;
+}

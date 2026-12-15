@@ -230,6 +230,7 @@ function backpack() {
   let last = performance.now(),
     lastDig = -1,
     best = 0,
+    turnedBack = false,
     frame,
     latestHint = "";
   // One bounded speed per outing, shared by movement and the end-of-round comparison.
@@ -249,6 +250,7 @@ function backpack() {
 
   const attr = (id, key, v) => el(id).setAttribute(key, v);
   function travel(direction) {
+    if (direction === "return") turnedBack = true;
     phase = direction;
     el("leave").textContent = direction === "walk" ? "返回金矿" : "回家";
     el("tip").textContent =
@@ -397,12 +399,14 @@ function backpack() {
     el("playfield").hidden = true;
     el("result").hidden = false;
     const saved = win ? weight : 0;
-    const lesson =
-      best > saved
-        ? `早点出发，本可以带回 ${best} kg。下一局，你想在哪里收手？`
-        : win
-          ? "山里还有黄金。你是怎么决定什么时候够了的？"
-          : "再试一次，给回家的路留点时间。";
+    const lesson = !win
+      ? `这一局，你曾有机会带回 ${best} kg。那时，你觉得够了吗？`
+      : mined > saved
+        ? `你在路上放下了 ${mined - saved} kg，给自己多留了一点回家的时间。`
+        : "山里还有黄金。是什么让你觉得，背包里的已经够了？";
+    const reflection = turnedBack
+      ? "还记得掉头回矿的那一刻吗？你想多带回多少，又愿意拿什么去换？"
+      : "如果没人知道你带回了多少黄金，你会在哪一铲停手？";
     if (win) {
       done["03"] = `安全到家，带回 ${saved} kg。${lesson}`;
       try {
@@ -415,9 +419,22 @@ function backpack() {
       `<h2>${win ? "安全到家！" : "人到家了，背包留在了山里。"}</h2>
  <strong>带回 ${saved} kg</strong>
  <small>挖到 ${mined} kg　·　丢弃 ${mined - weight} kg${win ? "" : "　·　遗失 " + weight + " kg"}</small>
+ <div class="reading">
  <p>${lesson}</p>
+ <details id="chapter-note">
+ <summary>第 3 章解读 · 永远不够</summary>
+ <p>下一铲也许能多挖几公斤，可一旦错过日落，赔上的就是整包黄金。</p>
+ <p>摩根·豪泽尔在《金钱心理学》里提醒我们，收入涨了，或是看见别人赚得更多，我们心里那条「够了」的线也会跟着往上移。</p>
+ <p>比如，好不容易攒够半年的生活费，看到朋友投资赚了钱，也想把这笔钱投进去。动手前，先想想这半年的安心值多少。</p>
+ <p>${reflection}</p>
+ </details>
+ </div>
  <div class="row buttons"><button id="again">${win ? "再玩一局" : "重新出发"}</button>
  ${win ? `<button class="primary" onclick="${next < 0 ? "journal()" : "play(" + next + ")"}">${next < 0 ? "我的发现" : "下一章"} →</button>` : ""}</div>`;
+    el("chapter-note").ontoggle = (event) => {
+      const note = event.currentTarget;
+      if (note.open) note.scrollIntoView({ block: "nearest" });
+    };
     el("again").onclick = backpack;
   }
   // Integrate up to sunset, checking arrival first even if a frame spans both events.
