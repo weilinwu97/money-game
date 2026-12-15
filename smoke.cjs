@@ -38,8 +38,8 @@ const assert = require("node:assert/strict");
         const reading = p.locator("#chapter-note p");
         assert.equal(await reading.isVisible(), true);
         const text = await reading.innerText();
-        assert.match(text, /攀比.*财富目标.*自由、声誉和幸福.*足够/);
-        assert.doesNotMatch(text, /挖|黄金|背包|矿|？/);
+        assert.match(text, /再多赚一点.*自由、声誉和幸福.*足够/);
+        assert.doesNotMatch(text, /攀比|挖|黄金|背包|矿|？/);
       }
       const retry = async (roll) => {
         await p.evaluate((r) => {
